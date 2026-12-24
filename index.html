@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" data-theme="sage">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My little journal</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<noscript>This journal needs JavaScript turned on.</noscript>
+<p id="wrongdoor" hidden>To open your journal, double-click <b>Open my journal</b> in this folder.</p>
+
+<div id="cover" class="scene"></div>
+
+<div id="app" hidden>
+  <header>
+    <a class="brand" href="#today"></a>
+    <nav aria-label="Pages">
+      <a href="#today">Today</a>
+      <a href="#memories">Memories</a>
+      <a href="#shuffle">Shuffle</a>
+      <a href="#year">My year</a>
+      <a href="#photos">Photos</a>
+      <a href="#settings">Make it mine</a>
+    </nav>
+    <a class="btn small" href="#write">Write</a>
+  </header>
+  <main id="view" tabindex="-1"></main>
+</div>
+
+<dialog id="reader" aria-label="A memory"></dialog>
+<div id="toast" role="status"></div>
+<script src="app.js"></script>
+</body>
+</html>

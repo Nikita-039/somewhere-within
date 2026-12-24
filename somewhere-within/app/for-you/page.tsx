@@ -1,0 +1,30 @@
+'use client';
+import { useState } from 'react';
+import Link from 'next/link';
+import { remove, save, useAll, useSettings } from '@/lib/data/store';
+import { COMFORT } from '@/lib/words';
+import { elapsed, nextYearly, pick, today, until } from '@/lib/util';
+import { AddLine, F, Head, IconBtn, Modal, Tabs } from '@/components/ui';
+import { newEntry } from '@/components/journal';
+import { ThingList } from '@/components/things';
+import { useRouter } from 'next/navigation';
+
+type Card = { text: string; from?: string; href?: string };
+export default function ForYou() {
+  const own = useAll('comforts'), things = useAll('things'), goals = useAll('goals'), entries = useAll('entries'), s = useSettings(), router = useRouter(), now = today();
+  const [view, setView] = useState<'notes' | 'happy' | 'overcome'>('notes'), [cat, setCat] = useState<string | null>(null), [n, setN] = useState(0), [card, setCard] = useState<Card | null>(null);
+  const pile = (k: string) => [...own.filter(c => c.category === k).map(c => c.text), ...COMFORT[k].notes], open = (k: string) => { setCat(k); setN(Math.floor(Math.random() * pile(k).length)); };
+  const all = Object.keys(COMFORT).flatMap(pile);
+  const random = () => setCard({ text: pick(all.filter(t => t !== card?.text))! });
+  // These three only ever use things that were really written down.
+  const overcome = () => { const t = pick(things.filter(x => x.kind === 'overcome')); setCard(t ? { text: t.title, from: ['You got through this', t.date && elapsed(t.date), t.note].filter(Boolean).join('. ') } : { text: 'You haven’t written any down yet, but I’d bet there are a few.', from: 'Add one under “Things I’ve come through”, whenever you’re ready.' }); };
+  const goal = () => { const g = pick(goals.filter(x => x.status === 'in_progress')); setCard(g ? { text: g.title, from: 'You’re already on your way with this one.', href: `/goals/${g.id}` } : { text: 'Nothing’s in motion right now, and that’s allowed.', from: 'Your goals are waiting patiently.', href: '/goals' }); };
+  const win = () => { const list = [...goals.filter(g => g.status === 'completed').map(g => ({ text: g.title, date: g.completed_on, href: `/goals/${g.id}` })), ...entries.filter(e => e.category === 'wins').map(e => ({ text: e.title || e.text.slice(0, 200), date: e.date, href: `/journal/${e.id}` })), ...things.filter(t => t.done).map(t => ({ text: t.title, date: t.done_on, href: '/goals' }))].filter(x => x.text).sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '')).slice(0, 5); const w = pick(list); setCard(w ? { text: w.text, from: `${w.date ? `That was ${elapsed(w.date)}. ` : ''}Did you celebrate it properly?`, href: w.href } : { text: 'No wins written down yet.', from: 'Finishing a hard week counts. Little Wins in your journal is the place for it.', href: '/journal' }); };
+  const b = s?.birthday && nextYearly(s.birthday);
+  return <><Head title="A little something for you" line="For any kind of day. You don’t need a reason to be here." /><Tabs label="View" items={{ notes: 'Notes', happy: 'Things that make me happy', overcome: 'Things I’ve come through' }} value={view} onPick={setView} />
+    {view !== 'notes' ? <ThingList key={view} kind={view} /> : <>
+      <div className="mt-8 grid gap-8 rounded-[22px] bg-blush px-6 py-9 sm:px-12 md:grid-cols-[1fr_auto] md:items-center"><div key={card?.text} className="arrive" aria-live="polite"><p className="max-w-[34ch] font-serif text-[clamp(23px,3vw,32px)] leading-snug">{card?.text ?? 'Pull a note from the pile, or open an envelope below.'}</p>{card?.from && <p className="mt-3 text-soft">{card.from} {card.href && <Link href={card.href} className="underline">Go there</Link>}</p>}</div><div className="grid gap-2"><button className="btn" onClick={random}>A random note</button><button className="btn ghost" onClick={overcome}>Something I’ve overcome</button><button className="btn ghost" onClick={goal}>A goal I’m working towards</button><button className="btn ghost" onClick={win}>Something to celebrate</button></div></div>
+      <div className="mt-12 grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-3 lg:grid-cols-5">{Object.entries(COMFORT).map(([k, c]) => <button key={k} className="group grid content-start justify-items-center gap-4 text-center" onClick={() => open(k)}><span className="mini transition duration-300 group-hover:-translate-y-1.5 group-hover:-rotate-2"><i /></span><span className="leading-snug group-hover:text-accent">{c.name}</span></button>)}</div>
+      <section className="mt-16 flex flex-wrap items-center justify-between gap-5 border-t border-line pt-8">{b ? <><div><h2>{b === now ? 'Happy birthday, you.' : `Your birthday is ${until(b)}`}</h2><p className="text-soft">{b === now ? 'I’m glad you were born. How does this one feel?' : 'What do you hope that version of you feels?'}</p></div><button className="btn ghost" onClick={() => router.push(`/journal/${newEntry({ title: b === now ? 'Another year of me' : 'Before my next birthday', tags: ['birthday'] }).id}?write`)}>Write a birthday reflection</button></> : <p className="text-soft">Add your birthday in <Link href="/settings" className="underline">Settings</Link> and I’ll count down to it.</p>}</section></>}
+    <Modal open={!!cat} onClose={() => setCat(null)} title={cat ? COMFORT[cat].name : ''}>{cat && <><p key={n} className="arrive py-6 font-serif text-[25px] leading-snug">{pile(cat)[n % pile(cat).length]}</p><button className="btn" onClick={() => setN((n + 1) % pile(cat).length)}>Another one</button><div className="mt-9 border-t border-line pt-6"><h3 className="mb-3">Leave a note here for yourself</h3><AddLine button="Leave it" placeholder="You’d know what to say" onAdd={text => { save('comforts', { category: cat, text }); setN(0); }} /><ul className="mt-2">{own.filter(c => c.category === cat).map(c => <li key={c.id} className="flex items-center border-b border-line"><div className="flex-1"><F bare hide area table="comforts" row={c} k="text" label="Your note" className="!min-h-0 resize-none py-3" /></div><IconBtn icon="bin" label="Remove this note" onClick={() => remove('comforts', c.id, 'Note removed.')} /></li>)}</ul></div></>}</Modal></>;
+}

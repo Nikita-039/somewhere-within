@@ -1,0 +1,41 @@
+{
+  "name": "somewhere-within",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev -H 127.0.0.1 -p 4128",
+    "build": "next build",
+    "start": "next start -H 127.0.0.1 -p 4128",
+    "typecheck": "tsc --noEmit",
+    "sql": "node --experimental-strip-types scripts/make-sql.ts",
+    "test:db": "node --experimental-strip-types scripts/test-db.ts"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
+    "@tiptap/extension-highlight": "^3.35.3",
+    "@tiptap/extension-text-align": "^3.35.3",
+    "@tiptap/extension-text-style": "^3.35.3",
+    "@tiptap/extensions": "^3.35.3",
+    "@tiptap/pm": "^3.35.3",
+    "@tiptap/react": "^3.35.3",
+    "@tiptap/starter-kit": "^3.35.3",
+    "dompurify": "^3.5.2",
+    "fflate": "^0.8.4",
+    "html-to-image": "^2.3.3",
+    "leaflet": "^1.9.4",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/leaflet": "^1.9.23",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3"
+  }
+}

@@ -1,0 +1,23 @@
+'use client';
+import { useState } from 'react';
+import { remove, save, useAll } from '@/lib/data/store';
+import { FOLDERS } from '@/lib/words';
+import { fmt, has } from '@/lib/util';
+import { Pick } from '@/components/Pick';
+import { Empty, F, Head, IconBtn, Modal, Tags } from '@/components/ui';
+
+const TINT = ['var(--paper)', 'color-mix(in srgb, var(--blush) 60%, var(--paper))', 'color-mix(in srgb, var(--moss) 65%, var(--paper))'];
+export default function Notes() {
+  const notes = useAll('notes'), [folder, setFolder] = useState(''), [q, setQ] = useState(''), [tag, setTag] = useState(''), [id, setId] = useState(''), [name, setName] = useState<string | null>(null);
+  const folders = [...new Set([...FOLDERS, ...notes.map(n => n.folder).filter(Boolean)])], tags = [...new Set(notes.flatMap(n => n.tags))].sort(), cur = notes.find(n => n.id === id);
+  const list = notes.filter(n => (!folder || n.folder === folder) && (!tag || n.tags.includes(tag)) && has(q, n.title, n.text, n.tags, n.folder)).sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.created_at.localeCompare(a.created_at));
+  const add = (f = folder) => setId(save('notes', { folder: f || FOLDERS[0] }).id), close = () => { if (cur && !cur.title.trim() && !cur.text.trim()) remove('notes', cur.id, '', { quiet: true }); setId(''); setName(null); };
+  return <><Head title="Notes and ideas" line="Half-thoughts, shopping lists, plans for a business that may never exist."><button className="btn" onClick={() => add()}>New note</button></Head>
+    <div className="flex flex-wrap gap-2"><input type="search" className="field sm:!w-72" aria-label="Search notes" placeholder="Search notes" value={q} onChange={e => setQ(e.target.value)} />{!!tags.length && <Pick label="Tag" className="field !w-auto" value={tag} options={[['', 'Any tag'], ...tags.map(t => [t, t] as const)]} onChange={setTag} />}</div>
+    <div className="mt-4 flex flex-wrap gap-2"><button className="chip" aria-pressed={!folder} onClick={() => setFolder('')}>Everything</button>{folders.map(f => <button key={f} className="chip" aria-pressed={folder === f} onClick={() => setFolder(f)}>{f}</button>)}</div>
+    {list.length ? <div className="mt-8 columns-1 gap-5 sm:columns-2 lg:columns-3">{list.map((n, i) => <div key={n.id} className="paper mb-5 break-inside-avoid transition hover:-translate-y-0.5" style={{ background: TINT[i % 3] }}><button className="block w-full p-5 pr-14 text-left" onClick={() => setId(n.id)}>{n.title && <b className="mb-1 block font-serif text-xl font-normal leading-snug">{n.title}</b>}<span className="line-clamp-[9] whitespace-pre-wrap [overflow-wrap:anywhere]">{n.text || (!n.title && 'An empty note')}</span><span className="mt-3 block text-sm text-soft">{[n.folder, fmt(n.created_at.slice(0, 10)), ...n.tags.map(t => `#${t}`)].filter(Boolean).join('  ')}</span></button><span className="absolute right-1 top-1"><IconBtn icon="pin" on={n.pinned} label={n.pinned ? 'Unpin' : 'Pin to the top'} onClick={() => save('notes', { id: n.id, pinned: !n.pinned })} /></span></div>)}</div>
+      : notes.length ? <p className="py-14 text-center text-soft">Nothing here that matches.</p> : <Empty title="A drawer for everything else" line="You can jot something from any page with the round button."><button className="btn mt-2" onClick={() => add()}>Write a note</button></Empty>}
+    <Modal open={!!cur} onClose={close} title="Note">{cur && <div className="grid gap-4"><F bare hide table="notes" row={cur} k="title" label="Title" placeholder="A title, maybe" className="font-serif text-2xl" /><F hide area table="notes" row={cur} k="text" label="Note" placeholder="What’s on your mind?" className="!min-h-44" />
+      {name === null ? <div className="flex items-end gap-2"><div className="flex-1"><F table="notes" row={cur} k="folder" label="Folder" options={Object.fromEntries(folders.map(f => [f, f]))} /></div><button className="btn ghost" onClick={() => setName('')}>New folder</button></div> : <form className="flex gap-2" onSubmit={e => { e.preventDefault(); if (name.trim()) save('notes', { id: cur.id, folder: name.trim() }); setName(null); }}><input autoFocus className="field" aria-label="Folder name" placeholder="Folder name" value={name} onChange={e => setName(e.target.value)} /><button className="btn ghost">Use it</button></form>}
+      <Tags value={cur.tags} onChange={t => save('notes', { id: cur.id, tags: t })} /><div className="flex gap-3"><button className="btn" onClick={close}>Done</button><button className="link !text-danger" onClick={() => { setId(''); remove('notes', cur.id, 'Note removed.'); }}>Remove</button></div></div>}</Modal></>;
+}
